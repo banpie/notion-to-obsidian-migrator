@@ -1,106 +1,70 @@
 # Notion to Obsidian Migrator
 
-> 🛠️ 专治 Notion 第三方导出工具（NoteShift 等）的两大遗留问题：**正文丢失** + **关联乱码**
+> 🛠️ 专治从 Notion 导出为 Markdown 的两大遗留痛点：**正文丢失** + **各类关系/标签乱码**
 
-把 Notion 搬到 Obsidian，你大概率用的是 [NoteShift](https://noteshift.com) 之类的迁移工具。它们能把你的数据库结构和属性导出为 Markdown + YAML，但经常有两个硬伤：
+把 Notion 搬到 Obsidian，你大概率会借助 Notion 官方导出或是其他第三方导出插件。它们能把你的数据库和结构变成 `.md` 文件，但在复杂页面的导出上，经常有两个硬伤：
 
 | 问题 | 表现 | 本工具的修复 |
 |------|------|-------------|
-| 🚫 正文丢失 | 打开笔记只有 YAML 头信息和标题，正文空白 | ✅ 通过 Notion API 自动补全全部正文 |
-| 🔗 关联乱码 | 标签和关联字段显示为 `31eccbb5-e0a0-...` UUID | ✅ 自动替换为 `[[笔记标题]]` 双向链接 |
-| 📝 冗余字段 | 多出 `创建时间`、`上次编辑时间` 等重复属性 | ✅ 自动清理 |
+| 🚫 正文丢失 | 打开笔记只有第一行标题属性，正文全空白 | ✅ 联网通过 Notion API 自动补全全部正文 |
+| 🔗 关联乱码 | 标签和关联字段显示为 `31eccbb5-e0a0-...` UUID | ✅ 本地自动将其替换为 `[[笔记标题]]` 的双向链接语法 |
+| 📝 冗余字段 | 多出一堆诸如 `创建时间`、`上次编辑时间` 的重复属性 | ✅ 全本地光速自动清理 |
 
 ---
 
-## 使用前提
+## ⚡ 傻瓜式一键向导 (推荐)
 
-- 你已经用 NoteShift 或类似工具，从 Notion 导出了 Markdown 文件到本地
-- 导出的文件 frontmatter 中包含 `Notion_ID` 字段（NoteShift 默认会带）
-- 本机已安装 [Node.js](https://nodejs.org)（v18+）
-
----
-
-## 快速开始（3 步搞定）
-
-### Step 1：获取 Notion Token
-
-1. 打开 👉 [https://www.notion.so/my-integrations](https://www.notion.so/my-integrations)
-2. 点击 **"+ New integration"**
-3. 名称随便填（如 `obsidian-export`），选择你的 Workspace
-4. **Capabilities** 里只勾选 **Read content**，点 **Save**
-5. 复制生成的 **Internal Integration Secret**（以 `ntn_` 开头）
-6. ⚠️ **关键一步**：回到 Notion，打开你要导出的**顶层页面**（比如你的「第二大脑」主页），点击右上角 `···` → `Connections` → 添加刚才创建的 integration
-
-### Step 2：配置
+如果你是小白，直接运行安装后的启动命令，工具会像聊天一样一步步引导你填写密钥和路径，然后帮你办好一切：
 
 ```bash
+# 1. 确保电脑装好了 Node.js 
+# 2. 拉取此项目并进入文件夹
 git clone https://github.com/banpie/notion-to-obsidian-migrator.git
 cd notion-to-obsidian-migrator
+
+# 3. 安装依赖
 npm install
+
+# 4. 🚀 唤起互动式向导
+npm start
+```
+
+向导会提示你：
+1. **输入 Notion Token**（会有对应获取的指引链接，2分钟即可创建好）。
+2. **输入 Obsidian 存放本地的位置**（只需要右键把你的保险库文件夹拖进终端回车即可）。
+3. 让你选择执行**正文修补**或者**本地关联清洗**。
+
+---
+
+## 📖 如果你喜欢纯开发者的步骤
+
+你也可以通过复制模板自己搞定环境变量：
+
+```bash
 cp .env.example .env
 ```
 
-编辑 `.env` 文件：
-
-```env
-# 你刚才复制的 Token
-NOTION_TOKEN=ntn_xxxxxxxxxxxxxxxxxxxxxxxxx
-
-# 你的 Obsidian Vault 绝对路径
-VAULT_PATH=/Users/你的用户名/Documents/我的笔记库
-
-# 要扫描的文件夹（逗号分隔，写你的顶层目录名）
-TARGET_DIRS=文件夹A,文件夹B,文件夹C
-```
-
-### Step 3：运行
+编辑 `.env` 文件填入路径和 Token 之后，通过 npm 脚本按需调用：
 
 ```bash
-# 第一步：补全缺失的正文（需要联网，调用 Notion API）
+# 🚀 第一步：补全缺失的正文（此步需要联网，全自动限速保护）
 npm run step1
 
-# 第二步：清理数据（纯本地，不联网，几秒完成）
+# ✨ 第二步：清洗数据关联属性（不联网，几秒本地处理完毕）
 npm run step2
 ```
 
-搞定！去 Obsidian 里看看你的笔记，正文回来了，关联也能点击跳转了 🎉
+此时打开 Obsidian，你的笔记正文回来了，连所有的双向链接网络都自动搭建好了！🎉
 
 ---
 
-## 它能做什么？
+## ⚠️ 它能做什么与不能做什么？
 
-- ✅ 自动检测哪些文件缺正文，只处理需要补全的文件
-- ✅ 5 并发请求，自动限流重试，5 万篇笔记约 20 分钟跑完
-- ✅ 将 Notion UUID 关联转为 Obsidian `[[双向链接]]`
-- ✅ 将标签 UUID 还原为可读的标签名
-- ✅ 清理 `创建时间`、`上次编辑时间` 等冗余字段
-- ✅ 可安全重复运行，已有正文的文件会自动跳过
+**✅ 我们负责完美收尾**：
+- 自动检测并修复因 API 层级嵌套而未导出的正文模块。
+- 5 并发请求，极度省时。5 万笔记规模库本地清洗约耗时 10 秒。
 
-## 它不能做什么？
-
-- ❌ **不能替代 NoteShift**：本工具不负责初始导出，你需要先用 NoteShift 把 Notion 数据库导出为 Markdown
-- ❌ **不下载图片**：Notion 图片链接会保留为 URL，但图片文件不会下载到本地（Notion API 图片链接 1 小时后过期）
-- ❌ **不处理数据库视图**：Notion 的表格视图、看板视图等需要在 Obsidian 中用 [Bases](https://obsidian.md/bases) 或 Dataview 插件重建
-- ❌ **不处理 Notion 公式/汇总列**：Formula 和 Rollup 属性在导出时已经被 NoteShift 展开为静态值
-
----
-
-## 常见问题
-
-**Q：运行报错 `Unauthorized`？**
-→ 检查你的 Token 是否正确，以及是否在 Notion 页面的 Connections 中添加了 integration。
-
-**Q：运行完发现有些文件还是空的？**
-→ 这些文件在 Notion 里本身就没有正文内容（比如只有标题的空条目），脚本会自动跳过它们。
-
-**Q：可以只处理某个文件夹吗？**
-→ 可以，在 `.env` 的 `TARGET_DIRS` 中只写那个文件夹名即可。
-
-**Q：处理后数据不对，能回滚吗？**
-→ 建议运行前先用 Git 提交一次：`git add -A && git commit -m "backup"`，这样随时可以 `git checkout .` 回滚。
-
----
-
-## License
-
-MIT
+**❌ 它不是一个“从零开始的全量导出器”**：
+为了绝对的防呆与零环境报错：
+- **本工具不接管初始下载**：你需要先用官方 Notion 工具导出 `.md` 或通过开源社区的主流插件导出初始框架（只要文件顶部的 YAML 属性里带有 `Notion_ID`，就能用本工具做无损升维处理）。
+- **它不重新排版 Database 的视图**：它只是帮你洗好关联属性。诸如 Board（看板）或是表格过滤逻辑，需要在 Obsidian 里使用官方插件（如 Bases / Dataview）原生地拉取展现即可。

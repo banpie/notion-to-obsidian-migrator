@@ -4,6 +4,7 @@
   "description": "A set of scripts to completely migrate Notion databases and contents to Obsidian, resolving missing content and messy relations.",
   "main": "index.js",
   "scripts": {
+    "start": "node index.js",
     "step1": "node 1_fetch_notion_content.js",
     "step2": "node 2_clean_vault_data.js"
   },
